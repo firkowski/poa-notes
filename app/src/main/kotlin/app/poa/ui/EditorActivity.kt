@@ -79,7 +79,9 @@ class EditorActivity : ThemedActivity() {
         binding.root.padForSystemBars()
         if (state.path.isEmpty()) {
             state.path = savedInstanceState?.getString(EXTRA_PATH) ?: intent.getStringExtra(EXTRA_PATH).orEmpty()
-            state.reading = prefs.readingView && !intent.getBooleanExtra(EXTRA_EDIT, false)
+            // A new note may have the name of one that was removed on another device.
+            if (intent.getBooleanExtra(EXTRA_EDIT, false)) prefs.setReading(state.path, false)
+            state.reading = prefs.isReading(state.path)
         }
         if (state.path.isEmpty()) return finish()
         setUpViews()
@@ -425,7 +427,7 @@ class EditorActivity : ThemedActivity() {
         when (item.itemId) {
             R.id.mode -> {
                 state.reading = !state.reading
-                prefs.readingView = state.reading
+                prefs.setReading(state.path, state.reading)
                 binding.readerEmpty.isVisible = false
                 showMode()
             }

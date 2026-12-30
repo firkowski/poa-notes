@@ -133,6 +133,9 @@ class Notes private constructor(private val context: Context) {
         val from = if (onlyCase) vault.rename(path, name.removeSuffix(NoteNames.EXTENSION) + " ~${NoteNames.EXTENSION}") else path
         val renamed = vault.rename(from, name)
         WidgetStore(context).moveNote(path, renamed)
+        val reading = prefs.isReading(path)
+        prefs.setReading(path, false)
+        prefs.setReading(renamed, reading)
         onChanged(setOf(path, renamed))
         renamed
     }
@@ -144,6 +147,7 @@ class Notes private constructor(private val context: Context) {
         val bytes = vault.read(path) ?: return@synchronized
         vault.write(freePath(vault, TRASH, NoteNames.title(path)), bytes)
         vault.delete(path)
+        prefs.setReading(path, false)
         onChanged(setOf(path))
     }
 

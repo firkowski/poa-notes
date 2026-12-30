@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 
 class Prefs(context: Context) {
     private val store = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val reading = context.applicationContext.getSharedPreferences("reading", Context.MODE_PRIVATE)
 
     var folder: Uri?
         get() = store.getString("folder", null)?.toUri()
@@ -15,10 +16,6 @@ class Prefs(context: Context) {
     var sortByName: Boolean
         get() = store.getBoolean("sort_by_name", false)
         set(value) = store.edit { putBoolean("sort_by_name", value) }
-
-    var readingView: Boolean
-        get() = store.getBoolean("reading_view", false)
-        set(value) = store.edit { putBoolean("reading_view", value) }
 
     var textSize: Int
         get() = store.getInt("text_size", 17)
@@ -32,4 +29,9 @@ class Prefs(context: Context) {
     var pitchBlack: Boolean
         get() = store.getBoolean("pitch_black", false)
         set(value) = store.edit { putBoolean("pitch_black", value) }
+
+    /** Whether a note was last left in the reading view. Kept here because it's no business of the file. */
+    fun isReading(path: String): Boolean = reading.getBoolean(path, false)
+
+    fun setReading(path: String, value: Boolean) = reading.edit { if (value) putBoolean(path, true) else remove(path) }
 }

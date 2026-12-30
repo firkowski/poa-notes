@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.poa.data.Loaded
 import app.poa.data.Notes
+import app.poa.data.Prefs
 import app.poa.data.VaultUnavailableException
 import app.poa.data.WidgetSettings
 import app.poa.data.WidgetStore
@@ -161,6 +162,21 @@ class NotesTest {
         assertFalse(file("x/a.md").exists())
         assertEquals("0", file(".trash/a.md").readText())
         assertEquals("1", file(".trash/a 2.md").readText())
+    }
+
+    @Test fun `the reading mode follows a note`() {
+        file("a.md", "1")
+        file("b.md", "2")
+        val prefs = Prefs(context)
+        prefs.setReading("a.md", true)
+        notes().rename("a.md", "A")
+        assertEquals(listOf(false, true, false), listOf("a.md", "A.md", "b.md").map(prefs::isReading))
+        notes().rename("A.md", "A")
+        assertTrue(prefs.isReading("A.md"))
+        assertNull(notes().rename("A.md", "b"))
+        assertTrue(prefs.isReading("A.md"))
+        notes().trash("A.md")
+        assertFalse(prefs.isReading("A.md"))
     }
 
     @Test fun `ticking from a stale widget does nothing`() {

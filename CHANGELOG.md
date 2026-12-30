@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4
+
+- Each note remembers whether you were editing or reading it. Notes you haven't switched open for editing.
+
 ## 1.3.2
 
 - The app icon returns to where you left off again, instead of always opening the list of notes.

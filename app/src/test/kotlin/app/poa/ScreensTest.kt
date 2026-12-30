@@ -18,6 +18,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.Toolbar
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.poa.data.Prefs
@@ -93,9 +94,9 @@ class ScreensTest {
         open<MainActivity>(Intent(), "$mode-list") {
             it.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.list).childCount >= 3
         }
-        Prefs(context).readingView = false
+        Prefs(context).setReading("Lists/Shopping.md", false)
         open<EditorActivity>(reading, "$mode-edit") { it.findViewById<EditText>(R.id.editor).length() > 0 }
-        Prefs(context).readingView = true
+        Prefs(context).setReading("Lists/Shopping.md", true)
         open<EditorActivity>(reading, "$mode-read") { it.findViewById<View>(R.id.reader).visibility == View.VISIBLE }
         open<SettingsActivity>(Intent(), "$mode-settings") { true }
     }
@@ -119,6 +120,26 @@ class ScreensTest {
         return open(WidgetConfigActivity.intent(context, WIDGET), name) {
             it.findViewById<TextView>(R.id.note).text == "Shopping"
         }
+    }
+
+    @Test fun `every note remembers its own mode`() {
+        fun isReading(note: String, switch: Boolean = false, new: Boolean = false): Boolean {
+            val activity = open<EditorActivity>(EditorActivity.intent(context, note, edit = new), "mode") {
+                it.findViewById<EditText>(R.id.editor).length() > 0
+            }
+            if (switch) activity.findViewById<Toolbar>(R.id.toolbar).menu.performIdentifierAction(R.id.mode, 0)
+            return activity.findViewById<View>(R.id.reader).visibility == View.VISIBLE
+        }
+        assertEquals(false, isReading("Ideas.md"))
+        assertEquals(true, isReading("Ideas.md", switch = true))
+        assertEquals(true, isReading("Ideas.md"))
+        assertEquals(false, isReading("Lists/Shopping.md"))
+        assertEquals(false, isReading("Ideas.md", switch = true))
+        assertEquals(false, isReading("Ideas.md"))
+
+        Prefs(context).setReading("Ideas.md", true)
+        assertEquals("a new note is for writing", false, isReading("Ideas.md", new = true))
+        assertEquals(false, isReading("Ideas.md"))
     }
 
     @Test fun `a note opened from the widget has the list behind it`() {
