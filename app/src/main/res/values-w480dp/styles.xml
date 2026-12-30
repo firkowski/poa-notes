@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="FormatBar" parent="FormatBar.Base">
+        <item name="android:layout_width">432dp</item>
+    </style>
+</resources>

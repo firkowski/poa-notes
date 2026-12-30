@@ -2,6 +2,7 @@ package app.poa.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.text.Editable
 import android.text.Layout
 import android.util.AttributeSet
@@ -21,6 +22,17 @@ class NoteEditText(context: Context, attributes: AttributeSet) : AppCompatEditTe
     private var downX = 0f
     private var downY = 0f
     private var cursor = 0
+
+    private var drawing = false
+
+    override fun onDraw(canvas: Canvas) {
+        drawing = true
+        super.onDraw(canvas)
+        drawing = false
+    }
+
+    /** Text fields cut their text off at the padding. This one shows it there, behind the format bar. */
+    override fun getExtendedPaddingBottom(): Int = if (drawing) 0 else super.getExtendedPaddingBottom()
 
     @SuppressLint("ClickableViewAccessibility") // The task button does the same for screen readers.
     override fun onTouchEvent(event: MotionEvent): Boolean {

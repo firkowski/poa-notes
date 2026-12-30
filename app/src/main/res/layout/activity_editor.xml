@@ -54,69 +54,68 @@
             android:gravity="center"
             android:text="@string/widget_empty"
             android:visibility="gone" />
+
+        <!-- Floats over the text; EditorActivity leaves room for it at the end of the note. -->
+        <LinearLayout
+            android:id="@+id/format_bar"
+            style="@style/FormatBar"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_task"
+                style="@style/FormatButton"
+                android:contentDescription="@string/task"
+                android:tooltipText="@string/task"
+                app:icon="@drawable/ic_check_box" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_list"
+                style="@style/FormatButton"
+                android:contentDescription="@string/bullet_list"
+                android:tooltipText="@string/bullet_list"
+                app:icon="@drawable/ic_list" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_heading"
+                style="@style/FormatButton"
+                android:contentDescription="@string/heading"
+                android:tooltipText="@string/heading"
+                app:icon="@drawable/ic_heading" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_bold"
+                style="@style/FormatButton"
+                android:contentDescription="@string/bold"
+                android:tooltipText="@string/bold"
+                app:icon="@drawable/ic_bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_italic"
+                style="@style/FormatButton"
+                android:contentDescription="@string/italic"
+                android:tooltipText="@string/italic"
+                app:icon="@drawable/ic_italic" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_link"
+                style="@style/FormatButton"
+                android:contentDescription="@string/link_note"
+                android:tooltipText="@string/link_note"
+                app:icon="@drawable/ic_link" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/undo"
+                style="@style/FormatButton"
+                android:contentDescription="@string/undo"
+                android:tooltipText="@string/undo"
+                app:icon="@drawable/ic_undo" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/redo"
+                style="@style/FormatButton"
+                android:contentDescription="@string/redo"
+                android:tooltipText="@string/redo"
+                app:icon="@drawable/ic_redo" />
+        </LinearLayout>
     </FrameLayout>
-
-    <LinearLayout
-        android:id="@+id/format_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainer"
-        android:visibility="gone">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/format_task"
-            style="@style/FormatButton"
-            android:contentDescription="@string/task"
-            android:tooltipText="@string/task"
-            app:icon="@drawable/ic_check_box" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/format_list"
-            style="@style/FormatButton"
-            android:contentDescription="@string/bullet_list"
-            android:tooltipText="@string/bullet_list"
-            app:icon="@drawable/ic_list" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/format_heading"
-            style="@style/FormatButton"
-            android:contentDescription="@string/heading"
-            android:tooltipText="@string/heading"
-            app:icon="@drawable/ic_heading" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/format_bold"
-            style="@style/FormatButton"
-            android:contentDescription="@string/bold"
-            android:tooltipText="@string/bold"
-            app:icon="@drawable/ic_bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/format_italic"
-            style="@style/FormatButton"
-            android:contentDescription="@string/italic"
-            android:tooltipText="@string/italic"
-            app:icon="@drawable/ic_italic" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/format_link"
-            style="@style/FormatButton"
-            android:contentDescription="@string/link_note"
-            android:tooltipText="@string/link_note"
-            app:icon="@drawable/ic_link" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/undo"
-            style="@style/FormatButton"
-            android:contentDescription="@string/undo"
-            android:tooltipText="@string/undo"
-            app:icon="@drawable/ic_undo" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/redo"
-            style="@style/FormatButton"
-            android:contentDescription="@string/redo"
-            android:tooltipText="@string/redo"
-            app:icon="@drawable/ic_redo" />
-    </LinearLayout>
 </LinearLayout>

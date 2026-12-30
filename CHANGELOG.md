@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- The formatting buttons float over the note as a pill, and notes reach down to the edge of the screen.
+
 ## 1.4
 
 - Each note remembers whether you were editing or reading it. Notes you haven't switched open for editing.

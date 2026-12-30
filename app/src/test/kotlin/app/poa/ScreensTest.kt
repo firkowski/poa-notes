@@ -19,6 +19,9 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.poa.data.Prefs
@@ -329,6 +332,40 @@ class ScreensTest {
         for (character in "[ ] ") editor.append(character.toString())
         assertEquals(listOf(0) to 1, bullets(editor) to boxes(editor).size)
         assertEquals(editor.length(), editor.selectionStart)
+    }
+
+    @Test fun `the format bar floats over the text but never over the cursor`() {
+        val editor = edit("Boxes.md", (1..60).joinToString("\n") { "- [ ] line number $it goes on for a bit" })
+        val activity = editor.context as Activity
+        val bar = activity.findViewById<View>(R.id.format_bar)
+        fun insets(navigation: Int, keyboard: Int) {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, navigation))
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, keyboard)).build()
+            ViewCompat.dispatchApplyWindowInsets(activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0), insets)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        fun bottom(view: View) = IntArray(2).also(view::getLocationInWindow)[1] + view.height
+        val screen = activity.window.decorView.height
+        for ((navigation, keyboard) in listOf(48 to 0, 48 to 600, 0 to 0)) {
+            insets(navigation, keyboard)
+            assertEquals("the text reaches the edge or keyboard", screen - keyboard, bottom(editor))
+            assertEquals(24 + (if (keyboard > 0) 0 else navigation), screen - keyboard - bottom(bar))
+            for (at in listOf(editor.length(), editor.length() / 2, 0, editor.length() / 2)) {
+                editor.setSelection(at)
+                editor.bringPointIntoView(at)
+                val line = editor.layout.getLineForOffset(at)
+                val below = editor.totalPaddingTop + editor.layout.getLineBottom(line) - editor.scrollY
+                assertTrue("cursor at $at is behind the bar", below <= editor.height - (bottom(editor) - bottom(bar)) - bar.height)
+            }
+        }
+        insets(48, 0)
+        editor.scrollTo(0, 500)
+        val picture = picture(activity)
+        File("build/screens/pill.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // Between the bar and the edge of the screen there has to be text, not an empty strip.
+        val background = picture.getPixel(2, screen - 2)
+        assertTrue((bottom(bar) + 8 until screen).any { y -> (0 until picture.width).any { x -> picture.getPixel(x, y) != background } })
     }
 
     @Test fun `the cursor skips over a box`() {

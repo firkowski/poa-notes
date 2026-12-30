@@ -10,11 +10,17 @@ import android.text.Editable
 import android.text.Spanned
 import android.text.TextWatcher
 import android.view.MenuItem
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.viewModels
 import androidx.core.content.getSystemService
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.marginBottom
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
@@ -76,7 +82,7 @@ class EditorActivity : ThemedActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.padForSystemBars()
+        makeRoom()
         if (state.path.isEmpty()) {
             state.path = savedInstanceState?.getString(EXTRA_PATH) ?: intent.getStringExtra(EXTRA_PATH).orEmpty()
             // A new note may have the name of one that was removed on another device.
@@ -96,6 +102,29 @@ class EditorActivity : ThemedActivity() {
     override fun onPause() {
         super.onPause()
         if (state.base != null) sync()
+    }
+
+    /**
+     * Notes reach down to the edge of the screen, behind the navigation bar and the floating format bar. The
+     * padding lets their end be scrolled clear of both, and keeps the cursor from hiding there.
+     */
+    private fun makeRoom() = with(binding) {
+        val barMargin = formatBar.marginBottom
+        val editorPadding = editor.paddingBottom
+        val readerPadding = reader.paddingBottom
+        fun place(below: Int) {
+            formatBar.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = barMargin + below }
+            editor.updatePadding(bottom = editorPadding + formatBar.layoutParams.height + barMargin + below)
+            reader.updatePadding(bottom = readerPadding + below)
+        }
+        place(0)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            view.updatePadding(bars.left, bars.top, bars.right, keyboard)
+            place(if (keyboard > 0) 0 else bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
     }
 
     private fun setUpViews() = with(binding) {
@@ -353,7 +382,7 @@ class EditorActivity : ThemedActivity() {
                 val sent = state.text
                 val result = appScope.async { runCatching { notes.sync(state.path, base, sent) } }.await()
                 result.onSuccess { settle(sent, it) }.onFailure {
-                    if (!isDestroyed) Snackbar.make(binding.root, R.string.save_failed, Snackbar.LENGTH_INDEFINITE)
+                    if (!isDestroyed) snackbar(getString(R.string.save_failed), Snackbar.LENGTH_INDEFINITE)
                         .setAction(R.string.retry) { sync() }.show()
                 }
             }
@@ -380,7 +409,7 @@ class EditorActivity : ThemedActivity() {
             if (!isDestroyed) showRemoteChange(merged)
         }
         if (saved.conflictCopy != null && !isDestroyed) {
-            Snackbar.make(binding.root, getString(R.string.conflict_saved, NoteNames.title(saved.conflictCopy)), Snackbar.LENGTH_INDEFINITE)
+            snackbar(getString(R.string.conflict_saved, NoteNames.title(saved.conflictCopy)), Snackbar.LENGTH_INDEFINITE)
                 .setAction(R.string.open) { startActivity(intent(this, saved.conflictCopy)) }.show()
         }
     }
@@ -452,7 +481,10 @@ class EditorActivity : ThemedActivity() {
         showTitle()
     }
 
-    private fun message(text: Int) = Snackbar.make(binding.root, text, Snackbar.LENGTH_LONG).show()
+    private fun message(text: Int) = snackbar(getString(text), Snackbar.LENGTH_LONG).show()
+
+    private fun snackbar(text: String, duration: Int): Snackbar =
+        Snackbar.make(binding.root, text, duration).setAnchorView(binding.formatBar.takeIf { it.isVisible })
 
     companion object {
         private const val EXTRA_PATH = "path"
