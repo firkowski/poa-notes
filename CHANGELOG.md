@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- The app icon returns to where you left off again, instead of always opening the list of notes.
+
 ## 1.3.1
 
 - The arrow in a note opened from the widget now leads to the list of notes instead of closing the app.

@@ -130,7 +130,7 @@ class ScreensTest {
         assertEquals(listOf(note, list).map { it.component }, started.map { it.component })
         assertEquals(MainActivity::class.java.name, list.component!!.className)
         assertEquals(EditorActivity::class.java.name, note.component!!.className)
-        // Only if this is the same as what the icon sends does the icon return to this list instead of adding another.
+        // Only if this is the same as what the icon sends does the icon return to where one was instead of adding another list.
         assertTrue(list.filterEquals(context.packageManager.getLaunchIntentForPackage(context.packageName)!!.setPackage(null)))
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK, list.flags)
         // A flag of its own could put the note in a task without the list.
@@ -138,11 +138,6 @@ class ScreensTest {
 
         val editor = open<EditorActivity>(note, "from-widget") { it.findViewById<EditText>(R.id.editor).length() > 0 }
         assertEquals(File(vault, "Ideas.md").readText(), editor.findViewById<EditText>(R.id.editor).text.toString())
-    }
-
-    @Test fun `the app icon always leads to the list`() {
-        val info = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
-        assertNotEquals(0, info.flags and ActivityInfo.FLAG_CLEAR_TASK_ON_LAUNCH)
     }
 
     @Test fun `customizing a widget`() {
