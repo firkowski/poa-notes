@@ -1,0 +1,92 @@
+# Pushing a tag such as v1.4 tests, builds and signs the app and prepares a draft release.
+# See docs/RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  # The certificate every release has to be signed with. Phones refuse updates signed with another.
+  CERTIFICATE: dcb683a1adcb90c69ef7a0fed13d4bffde3f70c1623847cca8c06d9379e930d2
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the version and changelog
+        run: |
+          name() { grep -oP 'versionName = "\K[^"]+'; }
+          code() { grep -oP 'versionCode = \K[0-9]+'; }
+          file=app/build.gradle.kts
+          version=$(name < "$file")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but versionName is $version"
+            exit 1
+          fi
+          previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
+          if [ -n "$previous" ]; then
+            old=$(git show "$previous:$file" | code)
+            if [ "$(code < "$file")" -le "$old" ]; then
+              echo "::error::versionCode has to be higher than $old, which $previous used"
+              exit 1
+            fi
+          fi
+          awk -v heading="## $version" '$0 == heading { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no section \"## $version\""
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+
+      - run: ./gradlew test
+
+      - name: Build and sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY" ] || [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::Add the secrets SIGNING_KEY and SIGNING_PASSWORD first, see docs/RELEASING.md"
+            exit 1
+          fi
+          trap 'rm -rf signing' EXIT
+          mkdir -p signing
+          echo "$SIGNING_KEY" | base64 --decode > signing/tidemark.jks
+          printf 'storeFile=tidemark.jks\nkeyAlias=tidemark\npassword=%s\n' "$SIGNING_PASSWORD" > signing/signing.properties
+          ./gradlew :app:assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk "out/poa-$VERSION.apk"
+
+      - name: Check the signature
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          actual=$("$tools/apksigner" verify --print-certs "out/poa-$VERSION.apk" | grep -oP 'certificate SHA-256 digest: \K\w+' | sort -u)
+          if [ "$actual" != "$CERTIFICATE" ]; then
+            echo "::error::Signed with the wrong key: $actual"
+            exit 1
+          fi
+
+      - name: Prepare a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" "out/poa-$VERSION.apk" --repo "$GITHUB_REPOSITORY"
+          --verify-tag --draft --title "Poa $VERSION" --notes-file "$RUNNER_TEMP/notes.md"

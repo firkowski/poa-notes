@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/shortcut_note"
+        android:shortcutId="new_note"
+        android:shortcutShortLabel="@string/new_note">
+        <intent
+            android:action="app.poa.NEW_NOTE"
+            android:targetClass="app.poa.ui.MainActivity"
+            android:targetPackage="app.poa.notes" />
+    </shortcut>
+    <shortcut
+        android:icon="@drawable/shortcut_checklist"
+        android:shortcutId="new_checklist"
+        android:shortcutShortLabel="@string/new_checklist">
+        <intent
+            android:action="app.poa.NEW_CHECKLIST"
+            android:targetClass="app.poa.ui.MainActivity"
+            android:targetPackage="app.poa.notes" />
+    </shortcut>
+</shortcuts>
