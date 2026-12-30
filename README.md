@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" width="96" alt="Poa app icon">
+
 # Poa
 
 A simple Android notes app with a home screen widget you can style. Your notes are plain Markdown
