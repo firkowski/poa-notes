@@ -11,8 +11,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Poa">
 
+        <!-- clearTaskOnLaunch: the app icon always leads to the list, the recents screen to where one was. -->
         <activity
             android:name=".ui.MainActivity"
+            android:clearTaskOnLaunch="true"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>

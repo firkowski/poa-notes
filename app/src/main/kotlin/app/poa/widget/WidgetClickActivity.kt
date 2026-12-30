@@ -23,7 +23,7 @@ class WidgetClickActivity : Activity() {
         val source = intent.getStringExtra(EXTRA_TASK_SOURCE)
         when {
             path.isNullOrEmpty() -> Unit
-            source == null -> startActivity(EditorActivity.fromWidget(this, path))
+            source == null -> startActivities(EditorActivity.fromWidget(this, path))
             else -> tick(path, intent.getIntExtra(EXTRA_TASK_LINE, 0), source)
         }
         finish()

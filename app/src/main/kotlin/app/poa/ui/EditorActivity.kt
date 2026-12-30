@@ -1,5 +1,6 @@
 package app.poa.ui
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -460,7 +461,14 @@ class EditorActivity : ThemedActivity() {
         fun intent(context: Context, path: String, edit: Boolean = false): Intent =
             Intent(context, EditorActivity::class.java).putExtra(EXTRA_PATH, path).putExtra(EXTRA_EDIT, edit)
 
-        fun fromWidget(context: Context, path: String): Intent =
-            intent(context, path).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        /**
+         * The note with the list of notes behind it, so that going back works as if it was opened from there.
+         * The list has the intent of the app icon; with another, the icon would open a second list on top.
+         */
+        fun fromWidget(context: Context, path: String): Array<Intent> = arrayOf(
+            Intent.makeMainActivity(ComponentName(context, MainActivity::class.java))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            intent(context, path),
+        )
     }
 }
