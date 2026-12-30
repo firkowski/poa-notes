@@ -9,6 +9,7 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import app.poa.core.Markdown
 
 /**
  * Styles Markdown source as it is typed, leaving every character in place. Tasks and bullets are drawn
@@ -69,7 +70,7 @@ class MarkdownHighlighter(
             text.add(Size(floatArrayOf(1.4f, 1.25f, 1.12f, 1.05f, 1f, 1f)[it.groupValues[1].length - 1]), start, end)
             text.add(Tint(faint), start, start + it.groupValues[1].length)
         }
-        if (!RULE.matches(line)) MARKER.find(line)?.let { match ->
+        if (!Markdown.isRule(line)) MARKER.find(line)?.let { match ->
             val mark = match.groups[1]!!.range
             text.add(Tint(accent), start + mark.first, start + mark.last + 1)
             val box = match.groups[2]
@@ -114,7 +115,6 @@ class MarkdownHighlighter(
         const val MAX_CHARACTERS = 60_000
         val HEADING = Regex("^ {0,3}(#{1,6})\\s")
         val MARKER = Regex("^\\s*((?:[-*+]|\\d+[.)])(?:\\s+(\\[.]))?)\\s")
-        val RULE = Regex("^ {0,3}(?:(?:-\\s*){3,}|(?:\\*\\s*){3,})$")
         val QUOTE = Regex("^ {0,3}>")
         val FENCE = Regex("^\\s*(?:```|~~~)", RegexOption.MULTILINE)
     }

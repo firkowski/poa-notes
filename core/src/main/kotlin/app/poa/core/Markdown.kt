@@ -32,11 +32,11 @@ object Markdown {
     private val task = Regex("^(\\s*)(?:[-*+]|\\d+[.)])\\s+\\[(.)](?:\\s+(.*))?$")
     private val bullet = Regex("^(\\s*)[-*+]\\s+(.*)$")
     private val ordered = Regex("^(\\s*)(\\d+)[.)]\\s+(.*)$")
-    private val quote = Regex("^ {0,3}((?:>\\s?)+)(.*)$")
+    // Possessive (++), because a repeated group that may backtrack overflows the stack on long lines.
+    private val quote = Regex("^ {0,3}((?:>\\s?+)++)(.*)$")
     private val callout = Regex("^\\[!([\\w-]+)][+-]?\\s*(.*)$")
-    private val rule = Regex("^ {0,3}(?:(?:-\\s*){3,}|(?:\\*\\s*){3,}|(?:_\\s*){3,})$")
     private val fence = Regex("^\\s*(`{3,}|~{3,})(.*)$")
-    private val tableDivider = Regex("^\\s*\\|?\\s*:?-+:?\\s*(\\|\\s*:?-+:?\\s*)*\\|?\\s*$")
+    private val tableDivider = Regex("^\\s*\\|?\\s*:?-+:?\\s*(?:\\|\\s*+:?+-++:?+\\s*+)*+\\|?\\s*$")
 
     /** Parses at most [maxBlocks] rows; callers that need to know about truncation ask for one more. */
     fun parse(text: String, maxBlocks: Int = Int.MAX_VALUE): List<Block> {
@@ -84,7 +84,7 @@ object Markdown {
             Block(type, index, inline(text), line, level, marker, checked)
 
         heading.find(line)?.let { return block(BlockType.HEADING, it.groupValues[2], it.groupValues[1].length) }
-        if (rule.matches(line)) return Block(BlockType.RULE, index, RichText(""), line)
+        if (isRule(line)) return Block(BlockType.RULE, index, RichText(""), line)
         task.find(line)?.let {
             return block(BlockType.TASK, it.groupValues[3], depth(it.groupValues[1]), checked = it.groupValues[2].isNotBlank())
         }
@@ -100,6 +100,13 @@ object Markdown {
             return block(BlockType.QUOTE, "**$shown**", level)
         }
         return block(BlockType.PARAGRAPH, line.trim())
+    }
+
+    /** Whether a line is a divider such as `---` or `* * *`. */
+    fun isRule(line: String): Boolean {
+        val start = line.indexOfFirst { it != ' ' }
+        return start in 0..3 && line[start] in "-*_" && line.count { it == line[start] } >= 3 &&
+            line.all { it == line[start] || it.isWhitespace() }
     }
 
     /** Index of the first line after YAML frontmatter, or 0 when there is none. */
@@ -155,18 +162,30 @@ private class InlineParser(private val s: String) {
     /** Delimiters known to have no closing partner further on, so hostile input stays linear-ish. */
     private val unclosed = HashSet<String>()
 
+    /** Where each bracket closes. Looked up once, as searching from every bracket takes forever on long lines. */
+    private val brackets by lazy { partners('[', ']', escapes = true) }
+    private val parentheses by lazy { partners('(', ')', escapes = false) }
+    private var depth = 0
+
     fun run(): RichText {
         parse(0, s.length)
         return RichText(out.toString(), spans.sortedBy { it.start })
     }
 
     private fun parse(from: Int, to: Int) {
+        // Nobody nests this deep on purpose, and every level takes up some of the stack.
+        if (depth == MAX_DEPTH) {
+            out.append(s, from, to)
+            return
+        }
+        depth++
         var i = from
         while (i < to) {
             val next = step(i, to)
             if (next > i) i = next
             else out.append(s[i++])
         }
+        depth--
     }
 
     /** Consumes a construct at [i] and returns the index after it, or [i] if there is none. */
@@ -189,7 +208,9 @@ private class InlineParser(private val s: String) {
     }
 
     private fun find(what: String, from: Int, to: Int): Int {
+        if (what in unclosed) return -1
         val at = s.indexOf(what, from)
+        if (at < 0) unclosed += what
         return if (at < 0 || at + what.length > to) -1 else at
     }
 
@@ -248,35 +269,29 @@ private class InlineParser(private val s: String) {
             styled(Style.WIKILINK, target) { out.append(alias ?: target) }
             return end + 2
         }
-        val close = bracketEnd(i, to)
+        val close = brackets[i]
         if (close < 0 || close + 1 >= to || s[close + 1] != '(') return i
-        var depth = 0
-        var end = close + 1
-        while (end < to) {
-            if (s[end] == '(') depth++
-            if (s[end] == ')' && --depth == 0) break
-            end++
-        }
-        if (end >= to) return i
+        val end = parentheses[close + 1]
+        if (end < 0 || end >= to) return i
         val url = s.substring(close + 2, end).trim().replace(Regex("\\s+[\"'].*[\"']$"), "").removeSurrounding("<", ">")
         styled(Style.LINK, url) { if (close > i + 1) parse(i + 1, close) else out.append(url) }
         return end + 1
     }
 
-    private fun bracketEnd(i: Int, to: Int): Int {
-        if ("[" in unclosed) return -1
-        var depth = 0
-        var j = i
-        while (j < to) {
-            when (s[j]) {
-                '\\' -> j++
-                '[' -> depth++
-                ']' -> if (--depth == 0) return j
+    /** For each [open], the index of the [close] that belongs to it, or -1. */
+    private fun partners(open: Char, close: Char, escapes: Boolean): IntArray {
+        val partner = IntArray(s.length) { -1 }
+        val waiting = ArrayList<Int>()
+        var i = 0
+        while (i < s.length) {
+            when (s[i]) {
+                '\\' -> if (escapes) i++
+                open -> waiting += i
+                close -> if (waiting.isNotEmpty()) partner[waiting.removeAt(waiting.lastIndex)] = i
             }
-            j++
+            i++
         }
-        if (to == s.length) unclosed += "["
-        return -1
+        return partner
     }
 
     private fun emphasis(i: Int, to: Int): Int {
@@ -372,5 +387,9 @@ private class InlineParser(private val s: String) {
         if (name.isEmpty() || name.all(Char::isDigit)) return i
         styled(Style.TAG, name) { out.append(s, i, end) }
         return end
+    }
+
+    private companion object {
+        const val MAX_DEPTH = 32
     }
 }

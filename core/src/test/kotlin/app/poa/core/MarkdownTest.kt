@@ -88,6 +88,17 @@ class MarkdownTest {
         assertTrue(Markdown.parse("").isEmpty())
     }
 
+    @Test fun `a stray bracket does not break later links`() {
+        for (text in listOf("[ see [docs](https://x)", "[a](b [docs](https://x)", "( [docs](https://x)"))
+            assertEquals(text, "https://x", Markdown.inline(text).spans.single { it.style == Style.LINK }.target)
+        assertEquals("a (b) c", Markdown.inline("[a (b) c](x(y)z)").text)
+    }
+
+    @Test fun `dividers`() {
+        for (line in listOf("---", "***", "___", "- - -", "   * * *  ", "-----")) assertTrue(line, Markdown.isRule(line))
+        for (line in listOf("", " ", "--", "- -", "-*-", "    ---", "\t---", "--- a", "+++")) assertTrue(line, !Markdown.isRule(line))
+    }
+
     @Test fun `random and hostile input neither crashes nor hangs`() {
         val random = Random(3)
         val alphabet = "ab *_~=`[]()!#|\\%<>-\n\thttps://x"
@@ -96,7 +107,10 @@ class MarkdownTest {
             Markdown.parse(s).forEach { b -> b.content.spans.forEach { assertTrue(it.start < it.end && it.end <= b.content.text.length) } }
         }
         val start = System.nanoTime()
-        listOf("*a ", "[", "`a``b", "**a", "_a *b ", "[a](", "==a ", "![[", "~~a", "%%", "***a ").forEach { Markdown.parse(it.repeat(20000)) }
+        listOf("*a ", "[", "`a``b", "**a", "_a *b ", "[a](", "==a ", "![[", "~~a", "%%", "***a ",
+            "[a](b", "[[a[", "<http", "- ", "* ", "_ ", "> ", "=", "a~~", "|-", "|-|\n").forEach { Markdown.parse(it.repeat(20000)) }
+        Markdown.parse("|a|\n" + "|-".repeat(20000))
+        Markdown.parse("[".repeat(20000) + "](x)".repeat(20000))
         val ms = (System.nanoTime() - start) / 1_000_000
         assertTrue("took $ms ms", ms < 5000)
     }
