@@ -38,6 +38,8 @@ class MarkdownTest {
         assertEquals("<T>#work/now</T> a#b #1", show("#work/now a#b #1"))
         assertEquals("[ not a link ] (x)", show("[ not a link ] (x)"))
         assertEquals("<W>pic.png</W>", show("![[pic.png|200]]"))
+        assertEquals("<L>alt</L>", show("![alt](url)"))
+        assertEquals("wow![ really", show("wow![ really"))
     }
 
     @Test fun blocks() {

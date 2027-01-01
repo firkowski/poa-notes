@@ -195,7 +195,8 @@ private class InlineParser(private val s: String) {
             i + 2
         } else i
         '`' -> code(i, to)
-        '!' -> if (s.startsWith("![", i) && i + 1 < to) link(i + 1, to) else i
+        // No link found gives back i + 1, which would drop the "!".
+        '!' -> if (s.startsWith("![", i) && i + 1 < to) link(i + 1, to).let { if (it == i + 1) i else it } else i
         '[' -> link(i, to)
         '*', '_' -> emphasis(i, to)
         '~' -> pair(i, to, "~~", Style.STRIKE)

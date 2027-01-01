@@ -108,6 +108,15 @@ class Notes private constructor(private val context: Context) {
         true
     }
 
+    /** Adds an open task, see [Editing.addTask]. False if the note isn't there any more. */
+    fun addTask(path: String, title: String): Boolean = synchronized(lock) {
+        val vault = vault()
+        recover(vault)
+        val note = NoteText.decode(vault.read(path) ?: return false) ?: return false
+        write(vault, path, note.encode(Editing.addTask(note.text, title) ?: return false))
+        true
+    }
+
     /** Creates a note and returns its path; an existing one is never overwritten. */
     fun create(folder: String, title: String, text: String): String = synchronized(lock) {
         val vault = vault()

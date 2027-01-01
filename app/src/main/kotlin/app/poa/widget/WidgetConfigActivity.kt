@@ -120,6 +120,8 @@ class WidgetConfigActivity : ThemedActivity() {
         showTitle.setOnCheckedChangeListener { _, on -> change { copy(showTitle = on) } }
         hideDone.isChecked = settings.hideDone
         hideDone.setOnCheckedChangeListener { _, on -> change { copy(hideDone = on) } }
+        showAdd.isChecked = settings.showAdd
+        showAdd.setOnCheckedChangeListener { _, on -> change { copy(showAdd = on) } }
         monospace.isChecked = settings.monospace
         monospace.setOnCheckedChangeListener { _, on -> change { copy(monospace = on) } }
         save.setOnClickListener { save() }

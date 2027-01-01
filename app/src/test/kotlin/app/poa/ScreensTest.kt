@@ -15,6 +15,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -32,10 +33,12 @@ import app.poa.ui.MainActivity
 import app.poa.ui.SettingsActivity
 import app.poa.ui.Bullet
 import app.poa.ui.TaskBox
+import app.poa.widget.AddItemActivity
 import app.poa.widget.NoteWidget
 import app.poa.widget.WidgetClickActivity
 import app.poa.widget.WidgetConfigActivity
 import com.google.android.material.slider.Slider
+import com.google.android.material.textfield.TextInputLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -164,10 +167,48 @@ class ScreensTest {
         assertEquals(File(vault, "Ideas.md").readText(), editor.findViewById<EditText>(R.id.editor).text.toString())
     }
 
+    @Test fun `adding several items from the widget`() {
+        val note = File(vault, "Lists/Shopping.md").apply { writeText("- [ ] milk\n- [x] tea\n") }
+        val activity = open<AddItemActivity>(AddItemActivity.intent(context, WIDGET, "Lists/Shopping.md"), "add-item") { true }
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val input = dialog.findViewById<EditText>(R.id.input)!!
+        fun add(title: String, press: () -> Unit) {
+            input.setText(title)
+            press()
+            settle { title in note.readText() }
+            assertEquals("", input.text.toString())
+            assertTrue(dialog.isShowing)
+        }
+        add("eggs") { input.onEditorAction(EditorInfo.IME_ACTION_DONE) }
+        add("bread") { dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+        assertEquals("- [ ] milk\n- [ ] eggs\n- [ ] bread\n- [x] tea\n", note.readText())
+
+        note.delete()
+        input.setText("jam")
+        input.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        settle { input.length() > 0 }
+        assertEquals("what was typed comes back if it can't be saved", "jam", input.text.toString())
+        assertEquals(context.getString(R.string.widget_note_missing), dialog.findViewById<TextInputLayout>(R.id.input_layout)!!.error)
+
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test fun `an item being typed survives turning the phone`() {
+        val controller = Robolectric.buildActivity(AddItemActivity::class.java, AddItemActivity.intent(context, WIDGET, "Ideas.md")).setup()
+        (ShadowDialog.getLatestDialog() as AlertDialog).findViewById<EditText>(R.id.input)!!.setText("half")
+        controller.recreate()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(false, controller.get().isFinishing)
+        assertEquals("half", (ShadowDialog.getLatestDialog() as AlertDialog).findViewById<EditText>(R.id.input)!!.text.toString())
+    }
+
     @Test fun `customizing a widget`() {
         val activity = setUpWidget("light-widget")
         activity.findViewById<Slider>(R.id.opacity).value = 25f
         activity.findViewById<View>(R.id.align_center).performClick()
+        activity.findViewById<View>(R.id.show_add).performClick()
         activity.findViewById<View>(R.id.background).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -183,6 +224,7 @@ class ScreensTest {
         assertEquals(Color.BLACK, saved.background)
         assertEquals(25, saved.opacity)
         assertEquals(WidgetSettings.Align.CENTER, saved.align)
+        assertEquals(false, saved.showAdd)
         assertTrue(activity.isFinishing)
         assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
     }

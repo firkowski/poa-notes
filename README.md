@@ -14,8 +14,8 @@ files in a folder you choose, so they also open in Obsidian and sync with Syncth
 
 ## Features
 
-- **Widget:** choose the note, colors, opacity, text size and alignment. Tick off tasks right on the
-  home screen.
+- **Widget:** choose the note, colors, opacity, text size and alignment. Tick off tasks and add
+  new ones right on the home screen.
 - **Markdown:** tasks, headings, highlights, tags and `[[links]]`. While editing, tasks are
   checkboxes you can tap and lists have real bullets.
 - **Made for syncing:** edits from two devices are merged. If both changed the same line, the other

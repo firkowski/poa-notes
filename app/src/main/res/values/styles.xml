@@ -21,6 +21,14 @@
         <item name="android:colorBackgroundCacheHint">@null</item>
     </style>
 
+    <!-- Nothing but a dialog over the home screen. -->
+    <style name="Theme.Poa.AddItem">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <style name="Theme.Poa.Invisible" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowIsFloating">false</item>

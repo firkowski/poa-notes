@@ -3,10 +3,12 @@ package app.poa.widget
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.graphics.ColorUtils
 import app.poa.R
 import app.poa.core.Block
 import app.poa.core.BlockType
@@ -29,7 +31,9 @@ class WidgetRenderer(private val context: Context, private val interactive: Bool
         val views = RemoteViews(context.packageName, R.layout.widget)
         views.tint(R.id.widget_background, settings.background, settings.opacity / 100f)
 
-        views.setViewVisibility(R.id.widget_title, if (settings.showTitle && settings.path.isNotEmpty()) View.VISIBLE else View.GONE)
+        val titled = settings.showTitle && settings.path.isNotEmpty()
+        views.setViewVisibility(R.id.widget_header, if (titled) View.VISIBLE else View.GONE)
+        views.setViewPadding(R.id.widget_content, 0, if (titled) 0 else dp(10), 0, 0)
         views.setTextViewText(R.id.widget_title, NoteNames.title(settings.path))
         views.setTextColor(R.id.widget_title, settings.textColor)
         views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, settings.textSize.toFloat())
@@ -49,13 +53,34 @@ class WidgetRenderer(private val context: Context, private val interactive: Bool
         views.setTextColor(R.id.widget_message, settings.fadedText(0.7f))
         views.setTextViewTextSize(R.id.widget_message, TypedValue.COMPLEX_UNIT_SP, settings.textSize.toFloat())
 
+        val adds = settings.showAdd && content is WidgetContent.Note
+        views.setViewVisibility(R.id.widget_add, if (adds) View.VISIBLE else View.GONE)
+        views.tint(R.id.widget_add, settings.textColor, 1f)
+        // As wide as the button on the other side, or a centered title would be off.
+        val start = if (adds && settings.align == WidgetSettings.Align.CENTER) 52f else 14f
+        views.setViewLayoutMargin(R.id.widget_title, RemoteViews.MARGIN_START, start, TypedValue.COMPLEX_UNIT_DIP)
+        views.setViewLayoutMargin(R.id.widget_title, RemoteViews.MARGIN_END, if (adds) 0f else 14f, TypedValue.COMPLEX_UNIT_DIP)
+        val corner = adds && !titled
+        views.setViewVisibility(R.id.widget_add_corner, if (corner) View.VISIBLE else View.GONE)
+        views.tint(R.id.widget_add_corner, settings.textColor, 1f)
+        // Solid, as it lies on top of the text.
+        val circle = ColorUtils.blendARGB(settings.background, settings.textColor, 0.2f)
+        views.setColorStateList(R.id.widget_add_corner, "setBackgroundTintList", ColorStateList.valueOf(circle))
+        // Lets the last rows scroll out from under the button.
+        views.setViewPadding(R.id.widget_list, 0, 0, 0, dp(if (corner) 52 else 10))
+
         if (interactive) {
             val setup = content is WidgetContent.Message && content.opensSetup
             views.setOnClickPendingIntent(R.id.widget_root, if (setup) setupIntent(id) else openIntent(id, settings.path))
+            for (button in listOf(R.id.widget_add, R.id.widget_add_corner)) {
+                views.setOnClickPendingIntent(button, addIntent(id, settings.path))
+            }
             views.setPendingIntentTemplate(R.id.widget_list, rowTemplate(id))
         }
         return views
     }
+
+    private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
 
     private var count = 0
 
@@ -150,6 +175,10 @@ class WidgetRenderer(private val context: Context, private val interactive: Bool
     /** Mutable because each row fills in its own line; the target is fixed and not exported. */
     private fun rowTemplate(id: Int) = PendingIntent.getActivity(
         context, id, clickIntent(id, null), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+    )
+
+    private fun addIntent(id: Int, path: String) = PendingIntent.getActivity(
+        context, id, AddItemActivity.intent(context, id, path), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     private fun setupIntent(id: Int) = PendingIntent.getActivity(
