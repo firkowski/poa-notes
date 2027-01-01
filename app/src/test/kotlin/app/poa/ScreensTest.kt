@@ -407,6 +407,44 @@ class ScreensTest {
         assertEquals(editor.length(), editor.selectionStart)
     }
 
+    @Test fun `items can be made subitems`() {
+        val editor = edit("Nested.md", "Title\n- [ ] one\n- [ ] two")
+        fun button(id: Int) = editor.rootView.findViewById<View>(id)
+        fun cursor(at: Int) {
+            editor.setSelection(at)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        fun press(id: Int) {
+            button(id).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        cursor(0)
+        assertEquals(View.VISIBLE, button(R.id.format_heading).visibility)
+        assertEquals(View.GONE, button(R.id.format_indent).visibility)
+        cursor("Title\n- [ ] one".length)
+        assertEquals(View.GONE, button(R.id.format_heading).visibility)
+        assertEquals(View.VISIBLE, button(R.id.format_indent).visibility)
+        assertEquals(false, button(R.id.format_indent).isEnabled)
+        assertEquals(false, button(R.id.format_outdent).isEnabled)
+
+        cursor(editor.length())
+        press(R.id.format_indent)
+        assertEquals("Title\n- [ ] one\n\t- [ ] two", editor.text.toString())
+        assertEquals(editor.length(), editor.selectionStart)
+        assertEquals(false, button(R.id.format_indent).isEnabled)
+        // A box further right than the first by about its own width.
+        fun left(item: String) = editor.layout.getPrimaryHorizontal(editor.text.indexOf(item))
+        assertEquals(editor.textSize * 1.5f, left("two") - left("one"), 2f)
+
+        editor.append("\n")
+        editor.append("three")
+        assertEquals("Title\n- [ ] one\n\t- [ ] two\n\t- [ ] three", editor.text.toString())
+        press(R.id.format_outdent)
+        assertEquals("Title\n- [ ] one\n\t- [ ] two\n- [ ] three", editor.text.toString())
+        press(R.id.undo)
+        assertEquals("Title\n- [ ] one\n\t- [ ] two\n\t- [ ] three", editor.text.toString())
+    }
+
     @Test fun `the format bar floats over the text but never over the cursor`() {
         val editor = edit("Boxes.md", (1..60).joinToString("\n") { "- [ ] line number $it goes on for a bit" })
         val activity = editor.context as Activity

@@ -17,6 +17,7 @@ class NoteEditText(context: Context, attributes: AttributeSet) : AppCompatEditTe
     val content: Editable get() = text!!
 
     var onToggle: ((TaskBox) -> Unit)? = null
+    var onSelect: (() -> Unit)? = null
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var pressed: TaskBox? = null
     private var downX = 0f
@@ -90,6 +91,7 @@ class NoteEditText(context: Context, attributes: AttributeSet) : AppCompatEditTe
 
     override fun onSelectionChanged(start: Int, end: Int) {
         super.onSelectionChanged(start, end)
+        onSelect?.invoke()
         val text = text ?: return
         val before = cursor
         cursor = end

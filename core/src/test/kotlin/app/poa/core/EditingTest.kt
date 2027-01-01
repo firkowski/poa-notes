@@ -49,6 +49,59 @@ class EditingTest {
         assertEquals("a", Editing.cycleHeading("### a", 1, 1).applyTo("### a"))
     }
 
+    /** `|` marks the cursor, or both ends of the selection. Null if nothing can move. */
+    private fun move(marked: String, how: (String, Int, Int) -> TextEdit?): String? {
+        val text = marked.replace("|", "")
+        val start = marked.indexOf('|')
+        val end = marked.lastIndexOf('|').let { if (it > start) it - 1 else it }
+        val edit = how(text, start, end) ?: return null
+        val new = StringBuilder(edit.applyTo(text)).insert(edit.selectionEnd, '|')
+        return (if (start == end) new else new.insert(edit.selectionStart, '|')).toString()
+    }
+    private fun right(marked: String) = move(marked, Editing::indent)
+    private fun left(marked: String) = move(marked, Editing::outdent)
+
+    @Test fun `items become subitems and back`() {
+        assertEquals("- [ ] a\n\t- [ ] b|\n- c", right("- [ ] a\n- [ ] b|\n- c"))
+        assertEquals("- [ ] a\n- [ ] b|\n- c", left("- [ ] a\n\t- [ ] b|\n- c"))
+        assertEquals("- a\n\t- |", right("- a\n- |"))
+        assertEquals("- a\n\t- b\n\t\t- |c", right("- a\n\t- b\n\t- |c"))
+        assertEquals("- a\n\t- b\n\t- c|", left("- a\n\t- b\n\t\t- c|"))
+        assertEquals("- a|", left("  - a|"))
+        assertEquals("- a\n\n\t- b|", right("- a\n\n- b|"))
+    }
+
+    @Test fun `subitems move along`() {
+        assertEquals("- a\n\t- b|\n\t\t- c\n\t  note\n- d", right("- a\n- b|\n\t- c\n  note\n- d"))
+        assertEquals("- a\n- b|\n\t- c\n- d", left("- a\n\t- b|\n\t\t- c\n- d"))
+        assertEquals("- a\n- b|\n  - c", left("- a\n  - b|\n\t- c"))
+    }
+
+    @Test fun `items move only as far as makes sense`() {
+        assertNull(right("- a|\n- b"))
+        assertNull(right("- a\n\t- b|"))
+        assertNull(right("- a\n\n## Later\n- b|"))
+        assertNull(left("- a\n- b|"))
+        for (text in listOf("a|", "a\n---|", "---\n- a\n- b|\n---", "```\n- a\n- b|\n```")) {
+            assertNull(text, right(text))
+            assertEquals(text, false, text.indexOf('|').let { Editing.isInList(text.replace("|", ""), it, it) })
+        }
+    }
+
+    @Test fun `subitems are indented like the others in the note`() {
+        assertEquals("- a\n  - b\n- c\n  - d|", right("- a\n  - b\n- c\n- d|"))
+        assertEquals("- a\n    - b\n    - c|", right("- a\n    - b\n- c|"))
+        assertEquals("- a\n  - b\n\n1. c\n   2. d|", right("- a\n  - b\n\n1. c\n2. d|"))
+    }
+
+    @Test fun `several items move at once`() {
+        assertEquals("- a\n\t- |b\n\t- c|\n- d", right("- a\n- |b\n- c|\n- d"))
+        assertEquals("- a\n- |b\n- c\n|- d", left("- a\n\t- |b\n\t- c\n|- d"))
+        // The first has nothing to belong to, so the others go below it, and no further.
+        assertEquals("|- a\n\t- b\n\t- c|", right("|- a\n- b\n- c|"))
+        assertNull(right("|- a\n\t- b\n\t- c|"))
+    }
+
     @Test fun `cursor stays put when lines get a prefix`() {
         val edit = Editing.toggleTasks("x\nabc\ny", 3, 3)
         assertEquals("x\n- [ ] abc\ny", edit.applyTo("x\nabc\ny"))

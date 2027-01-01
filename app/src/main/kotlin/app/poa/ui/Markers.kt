@@ -29,6 +29,11 @@ abstract class Marker(private val width: Float) : ReplacementSpan() {
     }
 }
 
+/** The space before a nested item. As text, a tab would be only a few pixels wide. */
+class Indent(val columns: Int) : Marker(columns * 0.375f) {
+    override fun draw(canvas: Canvas, centerX: Float, centerY: Float, textSize: Float) = Unit
+}
+
 /** A task such as `- [ ] `. */
 class TaskBox(context: Context, val checked: Boolean, color: Int) : Marker(1.5f) {
     private val icon = context.getDrawable(if (checked) R.drawable.ic_check_box else R.drawable.ic_check_box_blank)!!

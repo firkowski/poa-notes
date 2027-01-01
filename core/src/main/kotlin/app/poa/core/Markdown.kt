@@ -42,6 +42,8 @@ object Markdown {
     fun parse(text: String, maxBlocks: Int = Int.MAX_VALUE): List<Block> {
         val lines = text.split("\n").map { it.removeSuffix("\r") }
         val out = ArrayList<Block>()
+        // How far the list items are indented that the current one is nested in.
+        val parents = ArrayList<Int>()
         var i = frontmatterEnd(lines)
         while (i < lines.size && out.size < maxBlocks) {
             val line = lines[i]
@@ -65,7 +67,13 @@ object Markdown {
                     out += Block(BlockType.TABLE, start, RichText(layoutTable(rows)))
                 }
                 else -> {
-                    val block = singleLine(line, i)
+                    var block = singleLine(line, i)
+                    if (block.type == BlockType.TASK || block.type == BlockType.BULLET || block.type == BlockType.ORDERED) {
+                        val columns = indentation(line)
+                        while (parents.isNotEmpty() && parents.last() >= columns) parents.removeAt(parents.size - 1)
+                        block = block.copy(level = parents.size.coerceAtMost(MAX_LEVEL))
+                        parents += columns
+                    }
                     val previous = out.lastOrNull()
                     val continues = previous != null && previous.type == block.type && i > 0 &&
                         (block.type == BlockType.PARAGRAPH || block.type == BlockType.QUOTE) &&
@@ -86,11 +94,11 @@ object Markdown {
         heading.find(line)?.let { return block(BlockType.HEADING, it.groupValues[2], it.groupValues[1].length) }
         if (isRule(line)) return Block(BlockType.RULE, index, RichText(""), line)
         task.find(line)?.let {
-            return block(BlockType.TASK, it.groupValues[3], depth(it.groupValues[1]), checked = it.groupValues[2].isNotBlank())
+            return block(BlockType.TASK, it.groupValues[3], checked = it.groupValues[2].isNotBlank())
         }
-        bullet.find(line)?.let { return block(BlockType.BULLET, it.groupValues[2], depth(it.groupValues[1]), "•") }
+        bullet.find(line)?.let { return block(BlockType.BULLET, it.groupValues[2], marker = "•") }
         ordered.find(line)?.let {
-            return block(BlockType.ORDERED, it.groupValues[3], depth(it.groupValues[1]), it.groupValues[2] + ".")
+            return block(BlockType.ORDERED, it.groupValues[3], marker = it.groupValues[2] + ".")
         }
         quote.find(line)?.let {
             val level = it.groupValues[1].count { c -> c == '>' }
@@ -121,10 +129,15 @@ object Markdown {
         return t.length >= mark.length && t.all { it == mark[0] }
     }
 
-    private fun depth(indent: String): Int {
-        val columns = indent.length + 3 * indent.count { it == '\t' }
-        return ((columns + 1) / 3).coerceAtMost(6)
+    /** How many columns of space a line starts with. Tabs reach to the next multiple of four. */
+    fun indentation(line: String): Int {
+        var columns = 0
+        for (c in line) columns += if (c == '\t') 4 - columns % 4 else if (c.isWhitespace()) 1 else break
+        return columns
     }
+
+    /** Deeper items are shown no further to the side, or they would run out of room. */
+    private const val MAX_LEVEL = 6
 
     private fun append(a: RichText, b: RichText): RichText {
         val offset = a.text.length + 1

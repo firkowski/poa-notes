@@ -73,6 +73,12 @@ class MarkdownHighlighter(
         if (!Markdown.isRule(line)) MARKER.find(line)?.let { match ->
             val mark = match.groups[1]!!.range
             text.add(Tint(accent), start + mark.first, start + mark.last + 1)
+            if (mark.first > 0) {
+                val columns = Markdown.indentation(line)
+                val old = markers[start]
+                if ((old as? Indent)?.columns == columns && text.getSpanEnd(old) == start + mark.first) markers.remove(start)
+                else text.add(Indent(columns), start, start + mark.first)
+            }
             val box = match.groups[2]
             val numbered = line[mark.first].isDigit()
             if (box == null && numbered) return@let
