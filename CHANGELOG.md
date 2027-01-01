@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1
+
+- Widgets show a slim scrollbar when there is more on the list than fits.
+
 ## 1.5
 
 - Add items to a list right from the widget: tap the + and type. It can be turned off in the widget's settings.
