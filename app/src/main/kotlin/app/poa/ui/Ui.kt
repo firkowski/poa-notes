@@ -3,6 +3,7 @@ package app.poa.ui
 import android.app.Activity
 import android.content.Context
 import android.view.View
+import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
@@ -53,9 +54,14 @@ fun EditText.onSubmit(action: () -> Unit) = setOnEditorActionListener { _, id, _
     (id == EditorInfo.IME_ACTION_DONE).also { if (it) action() }
 }
 
-@Suppress("DEPRECATION") // The replacement doesn't work before the dialog has focus.
-fun AlertDialog.showWithKeyboard(field: EditText) {
-    window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+/**
+ * With [resize], the whole dialog is kept clear of the keyboard; otherwise only [field] is sure to be.
+ * Changing the window's attributes after this would keep the keyboard from opening.
+ */
+@Suppress("DEPRECATION") // The replacements don't work before the dialog has focus, or are for windows that fill the screen.
+fun AlertDialog.showWithKeyboard(field: EditText, resize: Boolean = false) {
+    val adjust = if (resize) LayoutParams.SOFT_INPUT_ADJUST_RESIZE else LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED
+    window?.setSoftInputMode(LayoutParams.SOFT_INPUT_STATE_VISIBLE or adjust)
     show()
     field.requestFocus()
 }
