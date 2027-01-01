@@ -5,9 +5,6 @@
 > [!WARNING]
 > This app is fully vibe-coded and made for my very specific use case. Proceed with caution.
 
-> [!WARNING]
-> This app is fully vibe-coded and made for my very specific use case. Proceed with caution.
-
 A simple Android notes app with a home screen widget you can style. Your notes are plain Markdown
 files in a folder you choose, so they also open in Obsidian and sync with Syncthing.
 
