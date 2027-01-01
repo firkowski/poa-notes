@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5
+
+- Add items to a list right from the widget: tap the + and type. It can be turned off in the widget's settings.
+- An exclamation mark in front of a bracket, as in “wow![”, no longer disappears in the reading view and the widget.
+
 ## 1.4.1
 
 - The formatting buttons float over the note as a pill, and notes reach down to the edge of the screen.
