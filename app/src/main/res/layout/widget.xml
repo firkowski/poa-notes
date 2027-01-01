@@ -50,17 +50,28 @@
                 android:src="@drawable/ic_add" />
         </LinearLayout>
 
+        <!--
+            The scrollbar stays, as a sign that there is more; lists that fit don't get one. It runs beside
+            the text, and ends early enough to stay clear of the widget's round corner.
+        -->
         <ListView
             android:id="@+id/widget_list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginHorizontal="14dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="8dp"
+            android:layout_marginBottom="8dp"
             android:layout_weight="1"
             android:clipToPadding="false"
             android:divider="@null"
+            android:fadeScrollbars="false"
             android:listSelector="@android:color/transparent"
-            android:paddingBottom="10dp"
-            android:scrollbars="none" />
+            android:paddingEnd="6dp"
+            android:scrollbarSize="4dp"
+            android:scrollbarStyle="outsideOverlay"
+            android:scrollbarThumbVertical="@drawable/widget_scrollbar"
+            android:scrollbarTrackVertical="@null"
+            android:scrollbars="vertical" />
 
         <TextView
             android:id="@+id/widget_message"

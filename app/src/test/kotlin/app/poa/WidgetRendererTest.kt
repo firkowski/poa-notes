@@ -114,6 +114,20 @@ class WidgetRendererTest {
     private fun visible(view: View): Boolean =
         view.visibility == View.VISIBLE && (view.parent as? View)?.let(::visible) != false
 
+    @Test fun `a scrollbar shows that there is more`() {
+        for (background in listOf(Color.BLACK, Color.GRAY, Color.WHITE)) for (showTitle in listOf(true, false)) {
+            fun hasBar(text: String): Boolean {
+                val host = show(WidgetSettings(background = background, opacity = 100, showTitle = showTitle), text)
+                val bitmap = Bitmap.createBitmap(560, 560, Bitmap.Config.ARGB_8888)
+                host.draw(Canvas(bitmap))
+                // Through the bar, and just beside it. Nothing else reaches this far to the side below the title.
+                return (80 until 400).any { bitmap.getPixel(540, it) != bitmap.getPixel(530, it) }
+            }
+            assertEquals(false, hasBar("- [ ] one\n- [ ] two"))
+            assertEquals(true, hasBar("- [ ] one\n".repeat(30)))
+        }
+    }
+
     @Test fun `fully transparent background draws nothing`() {
         show(WidgetSettings(opacity = 0), SAMPLE, "clear")
     }
