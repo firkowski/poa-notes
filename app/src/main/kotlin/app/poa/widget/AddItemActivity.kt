@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.view.WindowManager.LayoutParams
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import app.poa.R
@@ -21,13 +20,14 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
- * Asks for a new task over the home screen, as widgets can't have text fields themselves. Stays open
- * after each one, so that a whole shopping list can be typed in one go.
+ * Asks for a new task over the home screen, as widgets can't have text fields themselves. Closes once
+ * it is saved.
  */
 class AddItemActivity : ThemedActivity() {
     private lateinit var binding: DialogTextBinding
     private lateinit var path: String
     private var dialog: AlertDialog? = null
+    private var saving = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,15 +38,12 @@ class AddItemActivity : ThemedActivity() {
         binding.input.setSelection(binding.input.length())
         binding.input.onSubmit(::add)
         dialog = MaterialAlertDialogBuilder(this).setTitle(NoteNames.title(path)).setView(binding.root)
-            .setPositiveButton(R.string.add, null).setNegativeButton(R.string.close, null)
+            .setPositiveButton(R.string.add, null).setNegativeButton(android.R.string.cancel, null)
             // Turning the phone also closes the dialog, but only to show it again.
             .setOnDismissListener { if (!isChangingConfigurations) finish() }
             .create().also {
-                it.showWithKeyboard(binding.input)
-                // Centers the whole dialog above the keyboard; by default only the field is sure to stay visible.
-                @Suppress("DEPRECATION") // The replacement is for windows that fill the screen.
-                it.window?.setSoftInputMode(LayoutParams.SOFT_INPUT_STATE_VISIBLE or LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-                // Set afterwards, or the button would close the dialog.
+                it.showWithKeyboard(binding.input, resize = true)
+                // Set afterwards, or the button would close the dialog before the item is saved.
                 it.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { add() }
             }
     }
@@ -63,26 +60,27 @@ class AddItemActivity : ThemedActivity() {
 
     private fun add() {
         val title = binding.input.text.toString()
-        if (title.isBlank()) return
-        binding.input.text = null
-        binding.inputLayout.error = null
+        if (title.isBlank() || saving) return
+        saving = true
         val context = applicationContext
         appScope.launch {
             val problem = try {
-                if (Notes.get(context).addTask(path, title)) return@launch
-                R.string.widget_note_missing
+                if (Notes.get(context).addTask(path, title)) null else R.string.widget_note_missing
             } catch (e: IOException) {
                 Log.w("AddItem", "Could not add a task", e)
                 R.string.save_failed
             }
-            context.mainExecutor.execute { failed(title, problem) }
+            context.mainExecutor.execute { done(problem) }
         }
     }
 
-    private fun failed(title: String, problem: Int) {
-        if (isDestroyed) return Toast.makeText(applicationContext, problem, Toast.LENGTH_LONG).show()
-        if (binding.input.length() == 0) binding.input.append(title)
-        binding.inputLayout.error = getString(problem)
+    private fun done(problem: Int?) {
+        saving = false
+        when {
+            problem == null -> dialog?.dismiss()
+            isDestroyed -> Toast.makeText(applicationContext, problem, Toast.LENGTH_LONG).show()
+            else -> binding.inputLayout.error = getString(problem)
+        }
     }
 
     companion object {

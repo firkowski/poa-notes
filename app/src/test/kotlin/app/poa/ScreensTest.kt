@@ -15,6 +15,7 @@ import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
@@ -167,32 +168,62 @@ class ScreensTest {
         assertEquals(File(vault, "Ideas.md").readText(), editor.findViewById<EditText>(R.id.editor).text.toString())
     }
 
-    @Test fun `adding several items from the widget`() {
-        val note = File(vault, "Lists/Shopping.md").apply { writeText("- [ ] milk\n- [x] tea\n") }
+    /** The open dialog for adding an item to the shopping list, with the text field in it. */
+    private fun addItem(): Triple<AddItemActivity, AlertDialog, EditText> {
         val activity = open<AddItemActivity>(AddItemActivity.intent(context, WIDGET, "Lists/Shopping.md"), "add-item") { true }
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        val input = dialog.findViewById<EditText>(R.id.input)!!
-        fun add(title: String, press: () -> Unit) {
-            input.setText(title)
-            press()
-            settle { title in note.readText() }
-            assertEquals("", input.text.toString())
-            assertTrue(dialog.isShowing)
-        }
-        add("eggs") { input.onEditorAction(EditorInfo.IME_ACTION_DONE) }
-        add("bread") { dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
-        assertEquals("- [ ] milk\n- [ ] eggs\n- [ ] bread\n- [x] tea\n", note.readText())
+        return Triple(activity, dialog, dialog.findViewById(R.id.input)!!)
+    }
 
-        note.delete()
+    @Test fun `adding an item from the widget closes the dialog`() {
+        val note = File(vault, "Lists/Shopping.md").apply { writeText("- [ ] milk\n- [x] tea\n") }
+        fun add(title: String, press: (AlertDialog, EditText) -> Unit) {
+            val (activity, dialog, input) = addItem()
+            press(dialog, input)
+            assertTrue("nothing to add yet", dialog.isShowing)
+            input.setText(title)
+            press(dialog, input)
+            // Impatience must not add it twice.
+            press(dialog, input)
+            settle { activity.isFinishing }
+            assertEquals(false, dialog.isShowing)
+            assertTrue(activity.isFinishing)
+        }
+        add("eggs") { _, input -> input.onEditorAction(EditorInfo.IME_ACTION_DONE) }
+        add("bread") { dialog, _ -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick() }
+        assertEquals("- [ ] milk\n- [ ] eggs\n- [ ] bread\n- [x] tea\n", note.readText())
+    }
+
+    @Test fun `an item that can't be added stays in the dialog`() {
+        val note = File(vault, "Lists/Shopping.md").apply { delete() }
+        val (activity, dialog, input) = addItem()
+        val layout = dialog.findViewById<TextInputLayout>(R.id.input_layout)!!
         input.setText("jam")
         input.onEditorAction(EditorInfo.IME_ACTION_DONE)
-        settle { input.length() > 0 }
-        assertEquals("what was typed comes back if it can't be saved", "jam", input.text.toString())
-        assertEquals(context.getString(R.string.widget_note_missing), dialog.findViewById<TextInputLayout>(R.id.input_layout)!!.error)
+        settle { layout.error != null }
+        assertEquals(context.getString(R.string.widget_note_missing), layout.error)
+        assertEquals("jam", input.text.toString())
+        assertTrue(dialog.isShowing)
 
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
-        shadowOf(Looper.getMainLooper()).idle()
+        note.writeText("")
+        input.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        settle { activity.isFinishing }
+        assertEquals("- [ ] jam\n", note.readText())
         assertTrue(activity.isFinishing)
+    }
+
+    @Suppress("DEPRECATION")
+    @Test fun `the keyboard opens along with the dialog for an item`() {
+        Robolectric.buildActivity(AddItemActivity::class.java, AddItemActivity.intent(context, WIDGET, "Ideas.md")).create()
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        assertTrue(dialog.findViewById<EditText>(R.id.input)!!.isFocused)
+        // What Android goes by once the dialog has focus. It sets the last flag only while a dialog is being
+        // shown, and changing the window after that loses it, and with it the keyboard.
+        val shown = dialog.window!!.decorView.parent
+        val mode = ReflectionHelpers.getField<LayoutParams>(shown, "mWindowAttributes").softInputMode
+        assertEquals(LayoutParams.SOFT_INPUT_STATE_VISIBLE, mode and LayoutParams.SOFT_INPUT_MASK_STATE)
+        assertEquals(LayoutParams.SOFT_INPUT_ADJUST_RESIZE, mode and LayoutParams.SOFT_INPUT_MASK_ADJUST)
+        assertNotEquals(0, mode and LayoutParams.SOFT_INPUT_IS_FORWARD_NAVIGATION)
     }
 
     @Test fun `an item being typed survives turning the phone`() {
