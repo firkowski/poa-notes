@@ -79,6 +79,8 @@
     <string name="widget_no_access">Can’t reach the notes folder</string>
     <string name="widget_empty">Nothing written yet</string>
     <string name="widget_truncated">Open the note to see the rest…</string>
+    <string name="add_item">Add item</string>
+    <string name="add">Add</string>
     <string name="mark_done">Mark done: %s</string>
     <string name="mark_not_done">Mark not done: %s</string>
     <string name="task_changed">That item has changed since. The widget is now up to date.</string>
@@ -95,6 +97,7 @@
     <string name="align_end">Align end</string>
     <string name="show_title">Show title</string>
     <string name="hide_done">Hide finished tasks</string>
+    <string name="show_add">Show add button</string>
     <string name="monospace">Monospaced font</string>
     <string name="save_widget">Save</string>
     <string name="percent">%d%%</string>

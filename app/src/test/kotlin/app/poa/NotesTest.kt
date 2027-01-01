@@ -187,6 +187,14 @@ class NotesTest {
         assertFalse(notes().toggleTask("gone.md", 0, "- [ ] one"))
     }
 
+    @Test fun `adding from a widget keeps what is there`() {
+        file("a.md", "- [ ] one\r\n- [x] two\r\n")
+        assertTrue(notes().addTask("a.md", "new"))
+        assertEquals("- [ ] one\r\n- [ ] new\r\n- [x] two\r\n", file("a.md").readText())
+        assertFalse(notes().addTask("gone.md", "new"))
+        assertFalse(file("gone.md").exists())
+    }
+
     @Test fun `search looks at titles and text`() {
         file("Garden.md", "tomatoes")
         file("x/Food.md", "Buy tomatoes\nfor the garden")

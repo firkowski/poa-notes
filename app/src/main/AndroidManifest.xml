@@ -57,6 +57,14 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Poa.Invisible" />
 
+        <activity
+            android:name=".widget.AddItemActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/add_item"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Poa.AddItem" />
+
         <receiver
             android:name=".widget.NoteWidget"
             android:exported="false"

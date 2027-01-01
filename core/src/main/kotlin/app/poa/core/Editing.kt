@@ -129,4 +129,34 @@ object Editing {
         lines[index] = setTask(expected, task.find(expected)!!.groupValues[2].isBlank())
         return lines.joinToString("\n")
     }
+
+    /**
+     * Adds an open task at the top level, like the desktop app does. It goes below the last open one,
+     * so that a section with finished tasks can stay at the end of the note; without open tasks below
+     * the last one, and otherwise at the end. Null if there is no title.
+     */
+    fun addTask(text: String, title: String): String? {
+        val name = title.replace(Regex("\\s+"), " ").trim().ifEmpty { return null }
+        val all = Markdown.parse(text).filter { it.type == BlockType.TASK }
+        val level = all.minOfOrNull { it.level }
+        val tasks = all.filter { it.level == level }
+        val sibling = tasks.lastOrNull { !it.checked } ?: tasks.lastOrNull()
+            ?: return text + (if (text.isEmpty() || text.endsWith("\n")) "" else "\n") + "- [ ] $name\n"
+
+        val lines = text.split("\n").toMutableList()
+        val (indent, mark, number, delimiter, gap) = listItem.find(sibling.source)!!.destructured
+        val marker = mark.ifEmpty { "${number.toBigInteger().inc()}$delimiter" }
+        // Only files that mix line endings still have a \r here; the source comes without.
+        val ending = lines[sibling.line].substring(sibling.source.length)
+        lines.add(endOfItem(lines, sibling.line), "$indent$marker$gap[ ] $name$ending")
+        return lines.joinToString("\n")
+    }
+
+    /** The line after the item at [index]. Whatever is indented further belongs to it. */
+    private fun endOfItem(lines: List<String>, index: Int): Int {
+        fun indentation(line: String) = line.length - line.trimStart().length
+        var end = index + 1
+        while (end < lines.size && lines[end].isNotBlank() && indentation(lines[end]) > indentation(lines[index])) end++
+        return end
+    }
 }

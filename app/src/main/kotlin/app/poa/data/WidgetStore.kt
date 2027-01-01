@@ -19,6 +19,7 @@ data class WidgetSettings(
     val monospace: Boolean = false,
     val showTitle: Boolean = true,
     val hideDone: Boolean = false,
+    val showAdd: Boolean = true,
 ) {
     enum class Align(val gravity: Int) { START(Gravity.START), CENTER(Gravity.CENTER_HORIZONTAL), END(Gravity.END) }
 
@@ -27,7 +28,7 @@ data class WidgetSettings(
     fun toJson(): String = JSONObject()
         .put("path", path).put("background", background).put("opacity", opacity).put("textColor", textColor)
         .put("textSize", textSize).put("align", align.name).put("monospace", monospace)
-        .put("showTitle", showTitle).put("hideDone", hideDone).toString()
+        .put("showTitle", showTitle).put("hideDone", hideDone).put("showAdd", showAdd).toString()
 
     companion object {
         fun fromJson(json: String): WidgetSettings {
@@ -43,6 +44,7 @@ data class WidgetSettings(
                 monospace = o.optBoolean("monospace"),
                 showTitle = o.optBoolean("showTitle", d.showTitle),
                 hideDone = o.optBoolean("hideDone"),
+                showAdd = o.optBoolean("showAdd", d.showAdd),
             )
         }
     }

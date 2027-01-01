@@ -18,6 +18,7 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.poa.data.WidgetSettings
+import app.poa.widget.AddItemActivity
 import app.poa.widget.WidgetContent
 import app.poa.widget.WidgetRenderer
 import org.junit.Assert.assertEquals
@@ -79,17 +80,39 @@ class WidgetRendererTest {
         val host = show(
             WidgetSettings(
                 background = Color.rgb(255, 244, 199), opacity = 40, textColor = Color.BLACK, textSize = 20,
-                align = WidgetSettings.Align.CENTER, showTitle = false, hideDone = true, monospace = true,
+                align = WidgetSettings.Align.CENTER, showTitle = false, hideDone = true, showAdd = false, monospace = true,
             ),
             SAMPLE, "light",
         )
-        assertEquals(View.GONE, host.findViewById<View>(R.id.widget_title).visibility)
+        assertEquals(View.GONE, host.findViewById<View>(R.id.widget_header).visibility)
+        assertEquals(View.GONE, host.findViewById<View>(R.id.widget_add_corner).visibility)
         assertEquals(102, host.findViewById<ImageView>(R.id.widget_background).imageAlpha)
         val rows = rows(host)
         assertEquals(listOf("Plan", "Bike repair"), rows.take(2).map { text(it).text.toString() })
         assertEquals(Color.BLACK, text(rows[0]).currentTextColor)
         assertEquals(40f, text(rows[0]).textSize)
     }
+
+    @Test fun `the add button sits by the title, or in the corner without one`() {
+        fun buttons(settings: WidgetSettings, content: WidgetContent = WidgetContent.Note("")): List<View> {
+            val host = WidgetRenderer(context).render(1, settings.copy(path = "a.md"), content).apply(context, AppWidgetHostView(context))
+            return listOf(R.id.widget_add, R.id.widget_add_corner).map { host.findViewById<View>(it) }.filter(::visible)
+        }
+        for ((showTitle, id) in listOf(true to R.id.widget_add, false to R.id.widget_add_corner)) {
+            val button = buttons(WidgetSettings(showTitle = showTitle)).single()
+            assertEquals(id, button.id)
+            button.performClick()
+            val started = shadowOf(context).nextStartedActivity
+            assertEquals(AddItemActivity::class.java.name, started.component!!.className)
+            assertTrue(started.filterEquals(AddItemActivity.intent(context, 1, "a.md")))
+            assertEquals(emptyList<View>(), buttons(WidgetSettings(showTitle = showTitle, showAdd = false)))
+            assertEquals(emptyList<View>(), buttons(WidgetSettings(showTitle = showTitle), WidgetContent.Message("gone", true)))
+        }
+    }
+
+    /** Whether neither the view nor anything around it is hidden. */
+    private fun visible(view: View): Boolean =
+        view.visibility == View.VISIBLE && (view.parent as? View)?.let(::visible) != false
 
     @Test fun `fully transparent background draws nothing`() {
         show(WidgetSettings(opacity = 0), SAMPLE, "clear")

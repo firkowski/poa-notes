@@ -63,6 +63,30 @@ class EditingTest {
         assertNull(Editing.toggleTaskLine("a", 0, "a"))
     }
 
+    /** The same cases as in the desktop app, so that both put a new item in the same place. */
+    @Test fun `new tasks go below the last open one`() {
+        fun add(text: String) = Editing.addTask(text, "new")
+        assertEquals("- [ ] a\n- [ ] b\n- [ ] new\n", add("- [ ] a\n- [ ] b\n"))
+        assertEquals("- [ ] a\n- [ ] new", add("- [ ] a"))
+        assertEquals("- [ ] a\n- [ ] new\n\n## Done\n- [x] b\n", add("- [ ] a\n\n## Done\n- [x] b\n"))
+        assertEquals("- [x] a\n- [x] b\n- [ ] new\nend", add("- [x] a\n- [x] b\nend"))
+        assertEquals("- [ ] party\n  - [ ] cake\n  note\n- [ ] new\n- [x] b", add("- [ ] party\n  - [ ] cake\n  note\n- [x] b"))
+    }
+
+    @Test fun `new tasks look like the others`() {
+        assertEquals("* [ ] a\n* [ ] new", Editing.addTask("* [ ] a", "new"))
+        assertEquals("1. [ ] a\n2. [ ] new", Editing.addTask("1. [ ] a", "new"))
+        assertEquals("- [ ] a\r\n- [ ] new\r\nb\n", Editing.addTask("- [ ] a\r\nb\n", "new"))
+    }
+
+    @Test fun `new tasks in a note without any`() {
+        assertEquals("- [ ] new\n", Editing.addTask("", "new"))
+        assertEquals("text\n- [ ] new\n", Editing.addTask("text", "new"))
+        assertEquals("```\n- [ ] code\n```\n- [ ] new\n", Editing.addTask("```\n- [ ] code\n```\n", "new"))
+        assertNull(Editing.addTask("a", " \n "))
+        assertEquals("- [ ] two lines\n", Editing.addTask("", " two\nlines "))
+    }
+
     @Test fun `diff is minimal and keeps the cursor on its text`() {
         assertNull(Editing.diff("a", "a", 0))
         val edit = Editing.diff("one\ntwo\nthree", "zero\none\ntwo\nthree", 5)!!
