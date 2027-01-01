@@ -50,6 +50,7 @@
                 android:src="@drawable/ic_add" />
         </LinearLayout>
 
+        <!-- Fades out wherever there is more to scroll to. -->
         <ListView
             android:id="@+id/widget_list"
             android:layout_width="match_parent"
@@ -58,8 +59,10 @@
             android:layout_weight="1"
             android:clipToPadding="false"
             android:divider="@null"
+            android:fadingEdgeLength="36dp"
             android:listSelector="@android:color/transparent"
             android:paddingBottom="10dp"
+            android:requiresFadingEdge="vertical"
             android:scrollbars="none" />
 
         <TextView

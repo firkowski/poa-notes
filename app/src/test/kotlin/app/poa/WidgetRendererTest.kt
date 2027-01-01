@@ -27,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)
@@ -113,6 +114,22 @@ class WidgetRendererTest {
     /** Whether neither the view nor anything around it is hidden. */
     private fun visible(view: View): Boolean =
         view.visibility == View.VISIBLE && (view.parent as? View)?.let(::visible) != false
+
+    @Test fun `the list fades out only where there is more`() {
+        /** How strongly the list fades at its top and bottom, from 0 to 1. */
+        fun fading(list: ListView) = listOf("getTopFadingEdgeStrength", "getBottomFadingEdgeStrength")
+            .map { ReflectionHelpers.callInstanceMethod<Float>(list, it) }
+        for (showTitle in listOf(true, false)) {
+            val settings = WidgetSettings(showTitle = showTitle)
+            val short = show(settings, "- [ ] one\n- [ ] two").findViewById<ListView>(R.id.widget_list)
+            assertTrue(short.isVerticalFadingEdgeEnabled)
+            assertEquals(listOf(0f, 0f), fading(short))
+            val long = show(settings, "- [ ] one\n".repeat(30)).findViewById<ListView>(R.id.widget_list)
+            assertEquals(listOf(0f, 1f), fading(long))
+            while (long.canScrollList(1)) long.scrollListBy(50)
+            assertEquals(listOf(1f, 0f), fading(long))
+        }
+    }
 
     @Test fun `fully transparent background draws nothing`() {
         show(WidgetSettings(opacity = 0), SAMPLE, "clear")
