@@ -24,7 +24,7 @@ files in a folder you choose, so they also open in Obsidian and sync with Syncth
 - **Quick add:** tap the + on a widget, type and press Enter. The new item is on your list without
   opening the app.
 - **Markdown:** tasks, headings, highlights, tags and `[[links]]`. While editing, tasks are
-  checkboxes you can tap and lists have real bullets. Each note remembers whether you were editing or
+  checkboxes you can tap and lists have real bullets. Move items to the right to make them subtasks. Each note remembers whether you were editing or
   reading it.
 - **Made for syncing:** edits from two devices are merged. If both changed the same line, the other
   version is kept in a separate conflict copy.

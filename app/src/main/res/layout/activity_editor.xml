@@ -76,6 +76,22 @@
                 app:icon="@drawable/ic_list" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_outdent"
+                style="@style/FormatButton"
+                android:contentDescription="@string/outdent"
+                android:tooltipText="@string/outdent"
+                android:visibility="gone"
+                app:icon="@drawable/ic_outdent" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/format_indent"
+                style="@style/FormatButton"
+                android:contentDescription="@string/indent"
+                android:tooltipText="@string/indent"
+                android:visibility="gone"
+                app:icon="@drawable/ic_indent" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/format_heading"
                 style="@style/FormatButton"
                 android:contentDescription="@string/heading"

@@ -77,6 +77,7 @@ class EditorActivity : ThemedActivity() {
     private var saveSoon: Job? = null
     private var restyleSoon: Job? = null
     private var recording = true
+    private val cursorMoved = Runnable { showListButtons() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,6 +145,11 @@ class EditorActivity : ThemedActivity() {
         if (prefs.monospace) editor.typeface = Typeface.MONOSPACE
         editor.addTextChangedListener(Watcher())
         editor.onToggle = ::toggle
+        // Later, because the text may be in the middle of a change.
+        editor.onSelect = {
+            editor.removeCallbacks(cursorMoved)
+            editor.post(cursorMoved)
+        }
 
         toolbar.setNavigationOnClickListener { finish() }
         toolbar.setOnMenuItemClickListener(::onMenu)
@@ -151,6 +157,8 @@ class EditorActivity : ThemedActivity() {
 
         formatTask.setOnClickListener { format(Editing::toggleTasks) }
         formatList.setOnClickListener { format(Editing::toggleBullets) }
+        formatOutdent.setOnClickListener { format(Editing::outdent) }
+        formatIndent.setOnClickListener { format(Editing::indent) }
         formatHeading.setOnClickListener { format(Editing::cycleHeading) }
         formatBold.setOnClickListener { format { text, from, to -> Editing.toggleWrap(text, from, to, "**") } }
         formatItalic.setOnClickListener { format { text, from, to -> Editing.toggleWrap(text, from, to, "*") } }
@@ -242,6 +250,18 @@ class EditorActivity : ThemedActivity() {
         binding.redo.isEnabled = state.history.canRedo
     }
 
+    /** List items can't be headings, so the buttons to move them take the place of that one. */
+    private fun showListButtons() = with(binding) {
+        val text = editor.content.toString()
+        val (from, to) = selection()
+        val inList = Editing.isInList(text, from, to)
+        formatHeading.isVisible = !inList
+        formatOutdent.isVisible = inList
+        formatIndent.isVisible = inList
+        formatOutdent.isEnabled = inList && Editing.outdent(text, from, to) != null
+        formatIndent.isEnabled = inList && Editing.indent(text, from, to) != null
+    }
+
     // --- Editing
 
     private inner class Watcher : TextWatcher {
@@ -308,10 +328,14 @@ class EditorActivity : ThemedActivity() {
         binding.editor.setSelection(edit.selectionStart.coerceIn(0, length), edit.selectionEnd.coerceIn(0, length))
     }
 
-    private fun format(change: (String, Int, Int) -> TextEdit) {
-        val from = minOf(binding.editor.selectionStart, binding.editor.selectionEnd).coerceAtLeast(0)
-        val to = maxOf(binding.editor.selectionStart, binding.editor.selectionEnd).coerceAtLeast(0)
-        apply(change(state.text, from, to))
+    private fun selection(): Pair<Int, Int> {
+        val (a, b) = binding.editor.selectionStart.coerceAtLeast(0) to binding.editor.selectionEnd.coerceAtLeast(0)
+        return minOf(a, b) to maxOf(a, b)
+    }
+
+    private fun format(change: (String, Int, Int) -> TextEdit?) {
+        val (from, to) = selection()
+        change(state.text, from, to)?.let(::apply)
     }
 
     private fun replay(change: History.Change) {

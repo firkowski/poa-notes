@@ -76,6 +76,13 @@ class MarkdownTest {
         assertEquals("a  b\n1  22", blocks[9].content.text)
     }
 
+    @Test fun `nesting follows the items above, however they are indented`() {
+        fun levels(text: String) = Markdown.parse(text).map { it.level }
+        for (unit in listOf("  ", "   ", "    ", "\t"))
+            assertEquals(listOf(0, 1, 2, 3, 1, 0), levels("- a\n$unit- b\n$unit$unit- [ ] c\n$unit$unit$unit- d\n${unit}1. e\n- f"))
+        assertEquals(listOf(0, 1, 1, 0), levels("- a\n   - b\n  - c\n- d"))
+    }
+
     @Test fun `task lines always map back to the file`() {
         val text = "---\nx: 1\n---\r\n\n- [ ] a\n\n1. [x] b\n\t- [ ] c"
         val lines = text.split("\n")
