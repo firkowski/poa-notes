@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6
+
+- Make subtasks: while the cursor is in a list, two new buttons move the item to the right or left, along with everything below it that belongs to it.
+- Nested items are clearly indented while editing, and deeper ones show at the right level in the reading view and the widget.
+
 ## 1.5.1
 
 - Widgets show a slim scrollbar when there is more on the list than fits.
