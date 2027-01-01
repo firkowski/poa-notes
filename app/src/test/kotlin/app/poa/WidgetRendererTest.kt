@@ -27,7 +27,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.util.ReflectionHelpers
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)
@@ -115,19 +114,17 @@ class WidgetRendererTest {
     private fun visible(view: View): Boolean =
         view.visibility == View.VISIBLE && (view.parent as? View)?.let(::visible) != false
 
-    @Test fun `the list fades out only where there is more`() {
-        /** How strongly the list fades at its top and bottom, from 0 to 1. */
-        fun fading(list: ListView) = listOf("getTopFadingEdgeStrength", "getBottomFadingEdgeStrength")
-            .map { ReflectionHelpers.callInstanceMethod<Float>(list, it) }
-        for (showTitle in listOf(true, false)) {
-            val settings = WidgetSettings(showTitle = showTitle)
-            val short = show(settings, "- [ ] one\n- [ ] two").findViewById<ListView>(R.id.widget_list)
-            assertTrue(short.isVerticalFadingEdgeEnabled)
-            assertEquals(listOf(0f, 0f), fading(short))
-            val long = show(settings, "- [ ] one\n".repeat(30)).findViewById<ListView>(R.id.widget_list)
-            assertEquals(listOf(0f, 1f), fading(long))
-            while (long.canScrollList(1)) long.scrollListBy(50)
-            assertEquals(listOf(1f, 0f), fading(long))
+    @Test fun `a scrollbar shows that there is more`() {
+        for (background in listOf(Color.BLACK, Color.GRAY, Color.WHITE)) for (showTitle in listOf(true, false)) {
+            fun hasBar(text: String): Boolean {
+                val host = show(WidgetSettings(background = background, opacity = 100, showTitle = showTitle), text)
+                val bitmap = Bitmap.createBitmap(560, 560, Bitmap.Config.ARGB_8888)
+                host.draw(Canvas(bitmap))
+                // Through the bar, and just beside it. Nothing else reaches this far to the side below the title.
+                return (80 until 400).any { bitmap.getPixel(540, it) != bitmap.getPixel(530, it) }
+            }
+            assertEquals(false, hasBar("- [ ] one\n- [ ] two"))
+            assertEquals(true, hasBar("- [ ] one\n".repeat(30)))
         }
     }
 

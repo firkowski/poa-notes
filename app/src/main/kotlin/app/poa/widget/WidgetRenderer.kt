@@ -66,8 +66,9 @@ class WidgetRenderer(private val context: Context, private val interactive: Bool
         // Solid, as it lies on top of the text.
         val circle = ColorUtils.blendARGB(settings.background, settings.textColor, 0.2f)
         views.setColorStateList(R.id.widget_add_corner, "setBackgroundTintList", ColorStateList.valueOf(circle))
-        // Lets the last rows scroll out from under the button.
-        views.setViewPadding(R.id.widget_list, 0, 0, 0, dp(if (corner) 52 else 10))
+        // Room for the scrollbar beside the text, and for the last rows to scroll out from under the button.
+        val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        views.setViewPadding(R.id.widget_list, if (rtl) dp(6) else 0, 0, if (rtl) 0 else dp(6), dp(if (corner) 44 else 2))
 
         if (interactive) {
             val setup = content is WidgetContent.Message && content.opensSetup
